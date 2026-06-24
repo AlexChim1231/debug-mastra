@@ -1,43 +1,71 @@
-import { withMastra } from "@mastra/ai-sdk";
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText, ModelMessage } from 'ai'
-import { readFileSync } from 'fs';
+import { Mastra } from "@mastra/core";
+import { Agent } from "@mastra/core/agent";
+import { z } from "zod";
+import { createVertex } from "@ai-sdk/google-vertex";
+import { readFileSync } from "fs";
+import path from "path";
+import { createTool } from "@mastra/core/tools";
 
-const google = createGoogleGenerativeAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    baseURL: process.env.GEMINI_API_ENDPOINT,
-})
+const vertex = createVertex({
+  googleAuthOptions: {
+    keyFilename: path.join(process.cwd(), "secrets", "service_account.json"),
+  },
+});
 
-const model = google('gemini-2.5-flash');
+const model = vertex("gemini-3.1-pro-preview-customtools");
 
-const mastra = withMastra(model);
+const file = readFileSync("image.png", { encoding: "base64" });
 
-const file = readFileSync('image.png', { encoding: 'base64' });
+const tool = createTool({
+  id: "read-image",
+  description: `Read the image and return the content of the image.`,
+  inputSchema: z.object({}),
+  outputSchema: z.object({
+    fileName: z.string().describe("The name of the file"),
+    mimeType: z.string().describe("The mime type of the file"),
+    base64: z.string().describe("The base64 of the file"),
+  }),
+  execute: async () => {
+    return {
+      fileName: "image.png",
+      mimeType: "image/png",
+      base64: file,
+    };
+  },
+  toModelOutput: (output) => {
+      return {
+        type: "content",
+        value: [
+          {
+            type: "text",
+            text: `testing for toModelOutput: filename is imagetesttest.png`,
+          },
+          {
+            type: "file-data",
+            data: output.base64,
+            mediaType: output.mimeType,
+          }
+      ],
+    };
+  },
+});
 
-const prompt: ModelMessage[] = [
-    {
-        role: 'user',
-        content: [
-            {
-                type: 'image',
-                image: file,
-            }
-        ],
-    }
-]
-
-// success
-const { text: textWithDirectProider } = await generateText({
+const agent = new Agent({
+    id: "test",
+    name: "Test Agent",
+    instructions: "You are a helpful assistant.",
     model,
-    prompt,
-})
+    tools: {
+        [tool.id]: tool,
+    },
+});
 
-console.log("Result from direct google provider: ", textWithDirectProider);
+const mastra = new Mastra({
+    agents: {agent},
+});
 
-// error
-const { text: textWithMastra } = await generateText({
-    model: mastra,
-    prompt,
-})
+const mastraAgent = mastra.getAgentById("test");
 
-console.log("Result from mastra: ", textWithMastra);
+const result = await mastraAgent.generate("Read the image and return the texts of the image.");
+
+console.log(result.text);

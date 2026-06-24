@@ -11,14 +11,15 @@
     "start:no-env": "node --import tsx index.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^3.0.71",
-    "@mastra/ai-sdk": "^1.4.1",
-    "@mastra/core": "^1.32.1",
-    "ai": "^6.0.177"
+    "@ai-sdk/google-vertex": "^4.0.149",
+    "@mastra/ai-sdk": "^1.5.0",
+    "@mastra/core": "^1.45.0",
+    "ai": "^6.0.209",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/node": "^25.6.2",
-    "tsx": "^4.21.0",
+    "@types/node": "^26.0.0",
+    "tsx": "^4.22.4",
     "typescript": "^6.0.3"
   }
 }
