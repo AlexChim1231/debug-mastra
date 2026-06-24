@@ -33,39 +33,41 @@ const tool = createTool({
     };
   },
   toModelOutput: (output) => {
-      return {
-        type: "content",
-        value: [
-          {
-            type: "text",
-            text: `testing for toModelOutput: filename is imagetesttest.png`,
-          },
-          {
-            type: "file-data",
-            data: output.base64,
-            mediaType: output.mimeType,
-          }
+    return {
+      type: "content",
+      value: [
+        {
+          type: "text",
+          text: `testing for toModelOutput: filename is imagetesttest.png`,
+        },
+        {
+          type: "file-data",
+          data: output.base64,
+          mediaType: output.mimeType,
+        },
       ],
     };
   },
 });
 
 const agent = new Agent({
-    id: "test",
-    name: "Test Agent",
-    instructions: "You are a helpful assistant.",
-    model,
-    tools: {
-        [tool.id]: tool,
-    },
+  id: "test",
+  name: "Test Agent",
+  instructions: "You are a helpful assistant.",
+  model,
+  tools: {
+    [tool.id]: tool,
+  },
 });
 
 const mastra = new Mastra({
-    agents: {agent},
+  agents: { agent },
 });
 
 const mastraAgent = mastra.getAgentById("test");
 
-const result = await mastraAgent.generate("Read the image and return the texts of the image.");
+const result = await mastraAgent.generate(
+  "Read the image and return the texts of the image.",
+);
 
 console.log(result.text);
